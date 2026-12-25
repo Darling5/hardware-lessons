@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
+<title>I²C 上拉电阻范围</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#152f34;font:16px/1.65 system-ui,sans-serif}main{max-width:720px;margin:4vh auto;padding:22px}small{color:#006856;font-weight:700;letter-spacing:.12em}h1{font-size:clamp(24px,5vw,34px);margin:.3em 0 .65em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}input,button{font:inherit;border:1px solid #acbfbd;border-radius:8px;padding:10px 12px;color:inherit;background:white}input{display:block;width:100%;margin-top:4px;font-size:20px;font-variant-numeric:tabular-nums}button{cursor:pointer;padding:6px 16px}output{display:block;background:#084f49;color:white;margin:22px 0;padding:20px;border-radius:12px}output.warn{background:#843d1a}b{font-size:clamp(21px,4vw,30px);display:block}p{color:#40575b}h2{font-size:17px;margin:1.3em 0 0}p{margin-top:5px}
+</style><main><small>工程互助 · 离线计算</small><h1>I²C 上拉电阻范围</h1><form><section><label>上拉电压 (V)<input id="v" value="3.3" type="number" min="0" max="1000000000" step="any" required></label><label>低电平上限 (V)<input id="vol" value="0.4" type="number" min="0" max="1000000000" step="any" required></label><label>保证灌电流 (mA)<input id="i" value="3" type="number" min="0" max="1000000000" step="any" required></label><label>总线电容 (pF)<input id="c" value="150" type="number" min="0" max="1000000000" step="any" required></label><label>允许上升时间 (ns)<input id="t" value="300" type="number" min="0" max="1000000000" step="any" required></label><label>现有等效上拉 (kΩ)<input id="r" value="4.7" type="number" min="0" max="1000000000" step="any" required></label></section>
+<output aria-live="polite"></output><button type="reset">恢复算例</button></form>
+<h2>计算范围</h2><p>普通开漏、纯电阻上拉，30% 至 70% 电压阈值。下限 (VDD − VOL) / IOL，上限 tr / (0.8473 × Cb)。器件能力取最弱端，电容包括连线和探头。主动加速器、隔离器需另核。</p><h2>回测建议</h2><p>固定线长、速率与设备组合，分别记录修改前后两根线的上升时间、低电平、电源范围和每万次交易的失败次数。</p></main><script>
+const form=document.querySelector('form'),out=document.querySelector('output');
+function calculate(v,vol,i,c,t,r){
+if(vol>=v)return null;
+const lo=(v-vol)/i, hi=t/(0.8473*c);
+return [lo>hi?'无可用区间':lo.toFixed(3)+' – '+hi.toFixed(3)+' kΩ',lo>hi?'复核电容、速度或器件驱动能力':r<lo?'上拉偏强，核对低电平':r>hi?'上拉偏弱，核对上升时间':'名义值在范围内，另核公差','估算上升时间 '+(0.8473*r*c).toFixed(1)+' ns',lo>hi||r<lo||r>hi]
+}
+function update(){
+ const items=[...form.querySelectorAll('input')];
+ const ans=items.every(el=>el.validity.valid && (el.valueAsNumber>0 || ['ta','tb','g','free','ms'].includes(el.id)))?calculate(...items.map(el=>el.valueAsNumber)):null;
+ const [a,b,c,bad]=ans||['请检查输入','检查数值、单位和范围，所有输入项均需填写。','',true];
+ out.classList.toggle('warn',bad);out.replaceChildren();
+ for(const [tag,value] of [['b',a],['div',b],['div',c]]){const n=document.createElement(tag);n.textContent=value;out.append(n)}
+}
+form.oninput=update;form.onsubmit=e=>e.preventDefault();form.onreset=()=>setTimeout(update,0);update();
+</script></html>
