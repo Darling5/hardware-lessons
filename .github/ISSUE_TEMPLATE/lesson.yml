@@ -1,0 +1,51 @@
+name: 分享一条硬件工程经验
+description: 记录一次排障、返工或有效做法，根因未知也可以提交。
+labels: ["待复核"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **提交后任何人都能看到。** 请先脱敏，包括标题和附件。
+        标题建议写出触发条件和现象，例如「电机启动时控制板复位，换粗供电线后改善」。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及哪个环节？
+      options:
+      - 器件选型与替代
+      - 电源与复位
+      - 原理图与封装
+      - PCB 布局布线
+      - 射频与天线
+      - EMC 与可靠性
+      - 焊接与板级调试
+      - 其他或跨专业
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 什么情况下遇到了什么问题？
+      description: 可按需补充板版、器件完整后缀、输入电压、负载、测点和探头接法。
+      placeholder: 空载运行正常，电机带载启动时控制板偶发复位。
+    validations:
+      required: true
+  - type: textarea
+    id: action
+    attributes:
+      label: 试过什么？下次你会先检查什么？
+      description: 写下有效做法、走过的弯路或还没排除的猜想。暂时没解决也可以写。
+      placeholder: 下次在同一负载下对比板端和芯片供电脚的波形，同时记录复位信号。
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 有哪些验证结果或适用限制？
+      description: 控制变量后的波形、实测值及单位、样本量或公开数据手册页码。
+      placeholder: 换短粗线后复位减少。只测了电源输出端，芯片引脚处的电压还没测。
+  - type: checkboxes
+    id: public-confirmation
+    attributes:
+      label: 公开确认
+      options:
+        - label: 我已检查标题、正文和附件，确认有权公开，且已移除敏感信息。
+          required: true
