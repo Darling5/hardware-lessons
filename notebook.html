@@ -12,8 +12,13 @@ button{cursor:pointer;margin:4px 3px 4px 0}button.primary{background:#115c57;col
 button:disabled{opacity:.5;cursor:default}summary,a{color:#10635e;cursor:pointer}
 article p{white-space:pre-wrap;overflow-wrap:anywhere}article h2{overflow-wrap:anywhere}
 #state{color:#74411d}#count{margin-top:14px;font-weight:bold}
+#examples summary{font-weight:600;padding:10px 0;overflow-wrap:anywhere}#examples details+details{border-top:1px solid #dfe5e2}
+#examples p{overflow-wrap:anywhere}#examples a{display:block;margin:8px 0}#examples h2{margin:0}
 </style><main><small>职业经验册　/　硬件工程</small><h1>我的硬件经验册</h1>
 <p>写给下次遇到同一问题的自己。可离线使用，关闭页面前请导出备份。页面不会自动保存或上传笔记。</p>
+<section id="examples"><h2>工程经验 · 7 条</h2>
+<input id="lookup" type="search" class="wide" aria-label="搜索内置经验" placeholder="按现象、主题或关键词找排查步骤">
+<div id="results"></div></section>
 <section><h2>找回以前的记录</h2>
 <input id="who" aria-label="GitHub 用户名" placeholder="GitHub 用户名"><button id="pull" class="primary">读取我的公开经验</button>
 <p>点击后只向 GitHub 查询该用户名在本库的公开经验帖。不会读取评论、求助或私有库。无需令牌。</p>
@@ -21,13 +26,13 @@ article p{white-space:pre-wrap;overflow-wrap:anywhere}article h2{overflow-wrap:a
 <div id="state" role="status"></div></section>
 <section><details id="edit"><summary>＋ 写一条本地笔记 / 补充复测</summary>
 <form><label>一句话标题<input id="title" class="wide" required maxlength="150"></label>
-<label>专业主题 <select id="topic"><option>器件选型与替代</option><option>电源与复位</option><option>原理图与封装</option><option>PCB 布局布线</option><option>射频与天线</option><option>EMC 与可靠性</option><option>焊接与板级调试</option><option>其他或跨专业</option></select></label>
+<label>专业主题 <select id="topic"><option>器件选型与替代</option><option>电源与复位</option><option>原理图与封装</option><option>PCB 布局布线</option><option>射频与天线</option><option>EMC 与可靠性</option><option>焊接与板级调试</option><option>BOM 与位号</option><option>其他或跨专业</option></select></label>
 <label>条件与现象<textarea id="case" required rows="3" placeholder="板版、器件完整后缀、输入电压、负载、测点和探头接法"></textarea></label>
 <label>判断依据、对策和下次先查的动作<textarea id="fix" required rows="3"></textarea></label>
 <label>复测日期、结果和不适用的情况<textarea id="test" rows="2"></textarea></label>
 <button class="primary">保留在当前页面</button><button type="reset">取消</button></form></details></section>
 <input class="wide" id="query" type="search" placeholder="搜关键词、器件、工序或处理方法" aria-label="搜索笔记">
-<label>按主题筛选 <select id="filter"><option value="">所有主题</option><option>器件选型与替代</option><option>电源与复位</option><option>原理图与封装</option><option>PCB 布局布线</option><option>射频与天线</option><option>EMC 与可靠性</option><option>焊接与板级调试</option><option>其他或跨专业</option></select></label>
+<label>按主题筛选 <select id="filter"><option value="">所有主题</option><option>器件选型与替代</option><option>电源与复位</option><option>原理图与封装</option><option>PCB 布局布线</option><option>射频与天线</option><option>EMC 与可靠性</option><option>焊接与板级调试</option><option>BOM 与位号</option><option>其他或跨专业</option></select></label>
 <button id="save">备份全部 JSON</button><button id="md">导出当前筛选 Markdown</button>
 <div id="count" role="status"></div><div id="cards"></div>
 </main><script>
@@ -50,7 +55,8 @@ function render(){
 }
 function local(fields,id){let e={id,topic:fields.topic,title:fields.title,date:fields.date,case:fields.case,fix:fields.fix,test:fields.test||''};e.body='现场　'+e.case+'\n对策　'+e.fix+'\n复测　'+(e.test||'待复测');return e}
 const form=document.querySelector('form');
-form.onreset=()=>{editID=null};
+const caseHint=$('case').placeholder;
+form.onreset=()=>{editID=null;$('case').placeholder=caseHint;$('test').placeholder=''};
 form.onsubmit=e=>{e.preventDefault();let id=editID||'local-'+crypto.randomUUID();entries.set(id,local(Object.fromEntries(['title','topic','case','fix','test'].map(k=>[k,$(k).value]).concat([['date',new Date().toLocaleDateString('sv-SE')]])),id));dirty=true;form.reset();$('edit').open=false;$('filter').value=$('query').value='';render()};
 $('query').oninput=render;$('filter').onchange=render;
 $('pull').onclick=async()=>{
@@ -86,5 +92,29 @@ $('file').onchange=async ev=>{
 function download(data,ext){const a=node('a','');a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}));a.download='hardware-lessons.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 $('save').onclick=()=>{download(JSON.stringify({repo,entries:[...entries.values()]},null,2),'json');dirty=false};
 $('md').onclick=()=>download('# 我的硬件经验册\n\n'+shown.map(e=>'## '+e.title.replace(/[<>]/g,'')+'\n\n'+e.topic+' · '+e.date+'\n\n'+e.body.split('\n').map(l=>'    '+l).join('\n')+(e.number?'\n\nhttps://github.com/'+repo+'/issues/'+e.number:'')).join('\n\n'),'md');
+const library=[{"title":"只想标记 R1，为什么 R10 和 R11 也被划掉了？","topic":"BOM 与位号","kind":"BOM 复盘","first":"把整格拆成独立位号再匹配","story":"以 R1、R10、R11 共用一个单元格为例。对单元格设删除线会误标全部，按子串搜索还会命中后两个位号的前缀。","action":"在副本中保留原分隔符，按完整位号匹配。用 openpyxl 时，开启 rich_text 读取，保留原有格式片段，仅给 R1 对应片段设样式。保存、关闭、重新读取。","bound":"核对拼回的文字完全相同，且只有 R1 样式改变。遇到 R1–R5 这类范围先确认展开规则。若代表不贴装，另查贴片文件与数量字段，颜色本身不改变生产数据。","fields":"目标位号 / 匹配数 / 未改位号 / 样式回读 / 贴装表差异","src":["openpyxl 单元格富文本","https://openpyxl.readthedocs.io/en/stable/rich_text.html"]},{"title":"替代料只差一个后缀，可以直接换吗？","topic":"器件选型与替代","kind":"检查方法","first":"把新旧完整订货号放进同一张对照表","story":"搜索只有系列名，或者丝印能匹配多个候选时，封装、温度等级、包装和引脚定义都可能还没确定。","action":"分别查原厂订货表和封装图。先按脚号比对功能、方向与裸露焊盘，再比电气范围、上电默认值、器件最大高度和勘误。对照现有焊盘、钢网与装壳空间。","bound":"只有确认后缀仅影响供货包装时，才可把电气差异标成无变化，仍要检查供料方向。查不到生命周期就记为待确认，保留原厂查询日期。","fields":"原件 / 候选 / 后缀含义 / 封装与引脚差异 / 待样机验证项","src":null},{"title":"负载一启动，控制板就重启","topic":"电源与复位","kind":"检查方法","first":"同一次触发同时看芯片供电和复位脚","story":"启动日志重新出现时，供电跌落、外部复位和软件重启都值得排查。仅在电源入口测量，可能漏掉芯片附近的变化。","action":"固定板版、固件和负载，在同一时基上记录芯片附近供电、复位或使能脚和负载启动标记。分别对照空载与带载，补记启动日志中的复位原因。","bound":"供电先变化时，按器件规格核对幅度和持续时间，再追供电路径。供电稳定、复位脚先变化时查外部复位电路。波形无异常时先确认带宽和触发窗口，再看固件。","fields":"板版 / 测点 / 触发沿 / 最低电压及持续时间 / 复位原因","src":["乐鑫 ESP32-S3 原理图设计","https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32s3/schematic-checklist.html"]},{"title":"接上外设后，冷启动偶尔进不了应用","topic":"原理图与封装","kind":"检查方法","first":"检查固件接管前的启动绑带脚电平","story":"上电后软件读出的 GPIO 正常，也可能漏掉复位释放附近的采样窗口。以 ESP32-S3 为例，启动配置与部分管脚在启动阶段的电平有关。","action":"按实际芯片的数据手册圈出参与启动配置的引脚，画出板上上下拉和外接负载。在相同上电条件下比较接入与移除外设两组启动波形、复位释放时序和启动日志。","bound":"如果采样窗口电平改变且启动模式随之改变，优先查外设默认状态和供电顺序。只比较两次进入应用后的静态读数，无法排除此项。","fields":"器件版本 / 启动脚 / 外设状态 / 复位释放时刻 / 成功次数与总次数","src":["乐鑫 ESP32-S3 原理图设计","https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32s3/schematic-checklist.html"]},{"title":"裸板通信正常，合盖后无线距离变短","topic":"射频与天线","kind":"检查方法","first":"固定姿态，先做裸板、开盖、合盖三组对照","story":"天线附近可能新增电池、螺钉、金属件和排线。移动整机时同时改变距离、朝向和周围反射，容易把环境变化误当成外壳影响。","action":"固定信道、发射设置、对端、夹具和包长。每组发相同数量的数据包，记录丢包、重传和信号强度分布。复现后单独改变一个邻近件的位置，再回到原状态。","bound":"若差异随邻近件反复出现，检查对应模组的天线净空、地和走线路径。板载天线与外接天线分开评估。信号强度单值不能代替链路表现或射频测试。","fields":"天线版本 / 姿态 / 壳体状态 / 有效包数与总包数 / 重传次数","src":["乐鑫 ESP32-S3 硬件设计指南","https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32s3/esp-hardware-design-guidelines-zh_CN-master-esp32s3.pdf#page=32"]},{"title":"DRC 通过，换层附近仍有通信错误","topic":"PCB 布局布线","kind":"检查方法","first":"沿信号线反向追一次回流路径","story":"设计规则可以检查已设置的线宽和间距，但某根信号是否跨过参考平面的缝隙，还取决于实际叠层和铺铜。","action":"从接收端往发送端，逐段标注信号层、参考平面、开槽和换层点。对照最终铺铜与实际叠层，找出回流绕行的位置，再选一条同类正常线比较。","bound":"发现绕行只说明存在风险。保持负载、边沿设置、探测方式和码型一致，在改版前后比较误码及波形。跨参考域时还要遵守原有隔离要求。","fields":"网络 / 换层点 / 前后参考层 / 绕行位置 / 误码数与总位数","src":["乐鑫 ESP32-S3 硬件设计指南","https://docs.espressif.com/projects/esp-hardware-design-guidelines/zh_CN/latest/esp32s3/esp-hardware-design-guidelines-zh_CN-master-esp32s3.pdf#page=32"]},{"title":"批改 BOM 数量，尺寸和型号也跟着变了","topic":"BOM 与位号","kind":"BOM 复盘","first":"先列出允许变更的工作表、单元格和旧值","story":"在表里按数字全局查找，目标数量同时出现在尺寸描述中。例如把 12 改为 10，还会命中 12 mm 或 R120。误改的行常常仍然看起来合理。","action":"以表名、唯一行标识和字段生成改动清单，核对旧值再写。排序过的文件重新定位行。在副本中试改一项，回读数量、规格、公式及位号，比较所有变化的单元格。","bound":"实际改动集合必须与批准清单一致。混装版本、选配件和不贴装位号按版本分别核对，避免把所有位号简单相加。","fields":"表名 / 行标识 / 目标字段 / 旧值和新值 / 清单外改动数","src":null}];
+function examples(){
+ const q=$('lookup').value.trim().toLowerCase().split(/\s+/);
+ const root=$('results');root.replaceChildren();
+ for(const r of library){
+  const text=[r.title,r.topic,r.kind,r.first,r.story,r.action,r.bound,r.fields].join(' ').toLowerCase();
+  if(!q.every(k=>text.includes(k)))continue;
+  const d=node('details','');
+  d.append(node('summary',r.title),node('small',r.topic+' · '+r.kind),node('h2',r.first),node('p',r.story),node('strong','怎样做对照'),node('p',r.action),node('strong','判断与限制'),node('p',r.bound));
+  if(r.src){const link=node('a',r.src[0]+' ↗');link.href=r.src[1];link.target='_blank';link.rel='noreferrer';d.append(link)}
+  const b=node('button','用这条做复测');b.className='primary';
+  b.onclick=()=>{
+   if((editID||['title','case','fix','test'].some(k=>$(k).value.trim()))&&!confirm('编辑区还有内容。用新的复测模板替换当前编辑内容？'))return;
+   form.reset();$('title').value=r.title;$('topic').value=r.topic;
+   $('fix').value='参考步骤（待验证）　'+r.first+'。'+r.action+'\n判断与限制　'+r.bound;
+   $('case').value='';$('case').placeholder='写下这次实际遇到的现象和条件';
+   $('test').placeholder=r.fields;
+   $('edit').open=true;$('case').focus();$('edit').scrollIntoView({block:'start'});
+  };
+  d.append(node('p','复测时记录　'+r.fields),b);root.append(d)
+ }
+ if(!root.children.length)root.append(node('p','没有找到，试试缩短关键词。'));
+}
+$('lookup').oninput=examples;examples();
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};render()
 </script></html>
